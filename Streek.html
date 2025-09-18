@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>streek</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {
+                            DEFAULT: '#0b0b0b',
+                            100: '#1a1a1a',
+                            200: '#2a2a2a',
+                            300: '#3a3a3a',
+                            400: '#4a4a4a',
+                            500: '#5a5a5a',
+                        },
+                        red: {
+                            DEFAULT: '#ff2d2d',
+                            100: '#ff4545',
+                            200: '#ff5d5d',
+                            300: '#ff7575',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+            scroll-behavior: smooth;
+        }
+        
+        body {
+            background-color: #0b0b0b;
+            color: #f5f5f5;
+            overflow-x: hidden;
+        }
+        
+        .post-card:hover {
+            background-color: #121212;
+            transition: background-color 0.2s ease;
+        }
+        
+        .sidebar-item:hover {
+            color: #ff2d2d;
+            transition: color 0.2s ease;
+        }
+        
+        .notification-dot {
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #ff2d2d;
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #ff2d2d;
+            border-radius: 3px;
+        }
+        
+        /* Animation for new posts */
+        @keyframes highlight {
+            0% { background-color: rgba(255, 45, 45, 0.1); }
+            100% { background-color: transparent; }
+        }
+        
+        .new-post {
+            animation: highlight 2s ease;
+        }
+        
+        /* Mobile responsive adjustments */
+        @media (max-width: 768px) {
+            .mobile-hidden {
+                display: none;
+            }
+            
+            .mobile-tab-bar {
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                background-color: #1a1a1a;
+                border-top: 1px solid #2a2a2a;
+                z-index: 50;
+            }
+        }
+        
+        /* Page transitions */
+        .page {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .page.active {
+            display: block;
+            opacity: 1;
+        }
+        
+        /* Icon states */
+        .icon-active {
+            color: #ff2d2d;
+        }
+        
+        /* Subscribe button */
+        .subscribe-btn {
+            background: linear-gradient(45deg, #ff2d2d, #ff5d5d);
+            border: none;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .subscribe-btn:hover {
+            background: linear-gradient(45deg, #ff4545, #ff7575);
+            transform: translateY(-2px);
+        }
+        
+        .subscribe-btn.subscribed {
+            background: #2a2a2a;
+            color: #ff2d2d;
+            border: 1px solid #ff2d2d;
+        }
+        
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 100;
+            overflow-y: auto;
+        }
+        
+        .modal-content {
+            background-color: #1a1a1a;
+            margin: 2% auto;
+            padding: 20px;
+            border-radius: 12px;
+            max-width: 600px;
+            width: 90%;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+        
+        /* Full screen post composer */
+        .composer-fullscreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #0b0b0b;
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        /* Tag input style */
+        .tag-input {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 8px;
+            border: 1px solid #2a2a2a;
+            border-radius: 8px;
+            background-color: #1a1a1a;
+        }
+        
+        .tag {
+            background-color: #ff2d2d;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 16px;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+        }
+        
+        .tag-remove {
+            margin-left: 4px;
+            cursor: pointer;
+        }
+        
+        .tag-input input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: white;
+            outline: none;
+            min-width: 60px;
+        }
+        
+        /* File upload area */
+        .file-upload {
+            border: 2px dashed #2a2a2a;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+        
+        .file-upload:hover {
+            border-color: #ff2d2d;
+        }
+        
+        /* Profile link */
+        .profile-link {
+            cursor: pointer;
+        }
+        
+        .profile-link:hover {
+            text-decoration: underline;
+        }
+        
+        /* Post options */
+        .post-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            border-bottom: 1px solid #2a2a2a;
+        }
+        
+        .post-option:last-child {
+            border-bottom: none;
+        }
+        
+        /* Toggle switch */
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+        
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #2a2a2a;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .slider {
+            background-color: #ff2d2d;
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+    <!-- Header/Navigation -->
+    <header class="sticky top-0 z-40 bg-dark border-b border-dark-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <div class="flex-shrink-0 flex items-center">
+                    <h1 class="text-2xl font-bold text-red cursor-pointer" onclick="showPage('home-page')">streek</h1>
+                </div>
+                
+                <!-- Search Bar (Center) -->
+                <div class="hidden md:flex flex-1 max-w-xl mx-8">
+                    <div class="relative w-full">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fas fa-search text-dark-500"></i>
+                        </div>
+                        <input type="text" class="block w-full pl-10 pr-3 py-2 border border-dark-300 rounded-full bg-dark-100 text-white focus:outline-none focus:ring-2 focus:ring-red focus:border-transparent" placeholder="Search" onclick="showPage('search-page')">
+                    </div>
+                </div>
+                
+                <!-- Right Actions -->
+                <div class="flex items-center">
+                    <!-- Compose Button -->
+                    <button class="md:hidden mr-4 p-2 rounded-full bg-red hover:bg-red-100 text-white" onclick="showFullScreenComposer()">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                    
+                    <!-- Notifications -->
+                    <div class="relative mr-4">
+                        <button class="p-2 rounded-full hover:bg-dark-200" onclick="showPage('notifications-page')">
+                            <i class="far fa-bell text-xl" id="notifications-icon"></i>
+                            <span class="notification-dot"></span>
+                        </button>
+                    </div>
+                    
+                    <!-- Messages -->
+                    <div class="relative mr-4">
+                        <button class="p-2 rounded-full hover:bg-dark-200" onclick="showPage('messages-page')">
+                            <i class="far fa-envelope text-xl" id="messages-icon"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- Profile -->
+                    <div class="relative">
+                        <button class="flex items-center text-sm rounded-full focus:outline-none" id="user-menu-button" onclick="toggleProfileModal()">
+                            <img class="h-8 w-8 rounded-full" src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" alt="">
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex flex-1">
+        <!-- Left Sidebar -->
+        <aside class="hidden md:block w-64 bg-dark border-r border-dark-200 fixed h-screen pt-4">
+            <div class="flex flex-col h-full">
+                <nav class="flex-1 px-4 space-y-4">
+                    <a href="#" class="sidebar-item flex items-center px-4 py-3 text-white rounded-full hover:bg-dark-200 group" onclick="showPage('home-page'); setActiveIcon(this); return false;">
+                        <i class="fas fa-home text-xl mr-4"></i>
+                        <span class="text-lg font-medium">Home</span>
+                    </a>
+                    <a href="#" class="sidebar-item flex items-center px-4 py-3 text-dark-500 rounded-full hover:bg-dark-200 group" onclick="showPage('explore-page'); setActiveIcon(this); return false;">
+                        <i class="fas fa-hashtag text-xl mr-4"></i>
+                        <span class="text-lg font-medium">Explore</span>
+                    </a>
+                    <a href="#" class="sidebar-item flex items-center px-4 py-3 text-dark-500 rounded-full hover:bg-dark-200 group" onclick="showPage('notifications-page'); setActiveIcon(this); return false;">
+                        <i class="far fa-bell text-xl mr-4"></i>
+                        <span class="text-lg font-medium">Notifications</span>
+                    </a>
+                    <a href="#" class="sidebar-item flex items-center px-4 py-3 text-dark-500 rounded-full hover:bg-dark-200 group" onclick="showPage('messages-page'); setActiveIcon(this); return false;">
+                        <i class="far fa-envelope text-xl mr-4"></i>
+                        <span class="text-lg font-medium">Messages</span>
+                    </a>
+                    <a href="#" class="sidebar-item flex items-center px-4 py-3 text-dark-500 rounded-full hover:bg-dark-200 group" onclick="showPage('bookmarks-page'); setActiveIcon(this); return false;">
+                        <i class="far fa-bookmark text-xl mr-4"></i>
+                        <span class="text-lg font-medium">Bookmarks</span>
+                    </a>
+                    <a href="#" class="sidebar-item flex items-center px-4 py-3 text-dark-500 rounded-full hover:bg-dark-200 group" onclick="showUserProfile('johndoe'); setActiveIcon(this); return false;">
+                        <i class="far fa-user text-xl mr-4"></i>
+                        <span class="text-lg font-medium">Profile</span>
+                    </a>
+                </nav>
+                
+                <div class="px-4 py-6">
+                    <button class="w-full bg-red hover:bg-red-100 text-white font-bold py-3 px-4 rounded-full" onclick="showFullScreenComposer()">
+                        Post
+                    </button>
+                </div>
+                
+                <div class="p-4 mt-auto mb-6">
+                    <div class="flex items-center p-3 rounded-full hover:bg-dark-200 cursor-pointer" onclick="toggleProfileModal()">
+                        <img class="h-10 w-10 rounded-full" src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" alt="">
+                        <div class="ml-3">
+                            <p class="text-sm font-medium text-white">John Doe</p>
+                            <p class="text-xs text-dark-500">@johndoe</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 md:ml-64 md:mr-96">
+            <!-- Home Page -->
+            <div class="page active max-w-2xl mx-auto pb-16 md:pb-0" id="home-page">
+                <!-- Header with tabs -->
+                <div class="sticky top-16 z-30 bg-dark border-b border-dark-200">
+                    <div class="flex">
+                        <div class="flex-1 py-4 px-4 text-center font-bold border-b-2 border-red cursor-pointer" onclick="switchTab('for-you')">
+                            For You
+                        </div>
+                        <div class="flex-1 py-4 px-4 text-center font-bold text-dark-500 border-b border-dark-200 cursor-pointer hover:text-white" onclick="switchTab('following')">
+                            Following
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Compose post -->
+                <div class="p-4 border-b border-dark-200">
+                    <div class="flex">
+                        <div class="flex-shrink-0 mr-3">
+                            <img class="h-12 w-12 rounded-full" src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" alt="">
+                        </div>
+                        <div class="flex-1">
+                            <textarea placeholder="What's happening?" class="w-full bg-transparent text-white placeholder-dark-500 text-xl resize-none border-none focus:ring-0 focus:outline-none" onclick="showFullScreenComposer()"></textarea>
+                            <div class="flex justify-between items-center mt-3">
+                                <div class="flex space-x-4 text-red">
+                                    <button class="rounded-full hover:bg-dark-200 p-2">
+                                        <i class="far fa-image"></i>
+                                    </button>
+                                    <button class="rounded-full hover:bg-dark-200 p-2">
+                                        <i class="fas fa-film"></i>
+                                    </button>
+                                    <button class="rounded-full hover:bg-dark-200 p-2">
+                                        <i class="far fa-chart-bar"></i>
+                                    </button>
+                                    <button class="rounded-full hover:bg-dark-200 p-2">
+                                        <i class="far fa-smile"></i>
+                                    </button>
+                                </div>
+                                <button class="bg-red hover:bg-red-100 text-white font-bold py-2 px-4 rounded-full" onclick="showFullScreenComposer()">
+                                    Post
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Feed -->
+                <div class="divide-y divide-dark-200" id="feed-content">
+                    <!-- Posts will be dynamically inserted here -->
+                </div>
+            </div>
+
+            <!-- Explore Page -->
+            <div class="page max-w-2xl mx-auto pb-16 md:pb-0" id="explore-page">
+                <div class="sticky top-16 z-30 bg-dark border-b border-dark-200 p-4">
+                    <h2 class="text-xl font-bold">Explore</h2>
+                </div>
+                
+                <div class="p-4">
+                    <div class="relative mb-4">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fas fa-search text-dark-500"></i>
+                        </div>
+                        <input type="text" class="block w-full pl-10 pr-3 py-2 border border-dark-300 rounded-full bg-dark-100 text-white focus:outline-none focus:ring-2 focus:ring-red focus:border-transparent" placeholder="Search">
+                    </div>
+                    
+                    <div class="bg-dark-100 rounded-2xl mb-6">
+                        <h3 class="text-xl font-bold p-4 border-b border-dark-200">Trending</h3>
+                        <div class="divide-y divide-dark-200">
+                            <div class="p-4 hover:bg-dark-200 cursor-pointer">
+                                <p class="text-xs text-dark-500">Trending in Technology</p>
+                                <p class="font-bold">#WebDevelopment</p>
+                                <p class="text-xs text-dark-500">15.2K posts</p>
+                            </div>
+                            <div class="p-4 hover:bg-dark-200 cursor-pointer">
+                                <p class="text-xs text-dark-500">Trending Worldwide</p>
+                                <p class="font-bold">#StartupLife</p>
+                                <p class="text-xs text-dark-500">52.4K posts</p>
+                            </div>
+                            <div class="p-4 hover:bg-dark-200 cursor-pointer">
+                                <p class="text-xs text-dark-500">Trending in Design</p>
+                                <p class="font-bold">#UXDesign</p>
+                                <p class="text-xs text-dark-500">8.7K posts</p>
+                            </div>
+                            <div class="p-4 hover:bg-dark-200 cursor-pointer">
+                                <p class="text-xs text-dark-500">Trending</p>
+                                <p class="font-bold">#AI</p>
+                                <p class="text-xs text-dark-500">124.8K posts</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notifications Page -->
+            <div class="page max-w-2xl mx-auto pb-16 md:pb-0" id="notifications-page">
+                <div class="sticky top-16 z-30 bg-dark border-b border-dark-200 p-4">
+                    <h2 class="text-xl font-bold">Notifications</h2>
+                </div>
+                
+                <div class="p-4">
+                    <div class="flex items-center p-4 hover:bg-dark-100 rounded-lg cursor-pointer">
+                        <div class="flex-shrink-0">
+                            <img class="h-12 w-12 rounded-full" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" alt="">
+                        </div>
+                        <div class="ml-3">
+                            <p class="text-white">
+                                <span class="font-bold">Alex Johnson</span> liked your post
+                            </p>
+                            <p class="text-dark-500 text-sm">2 minutes ago</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center p-4 hover:bg-dark-100 rounded-lg cursor-pointer">
+                        <div class="flex-shrink-0">
+                            <img class="h-12 w-12 rounded-full" src="https://images.unsplash.com/photo-1519244703995-f4e0f30006d5?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" alt="">
+                        </div>
+                        <div class="ml-3">
+                            <p class="text-white">
+                                <span class="font-bold">Sarah Williams</span> mentioned you in a post
+                            </p>
+                            <p class="text-dark-500 text-sm">15 minutes ago</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center p-4 hover:bg-dark-100 rounded-lg cursor-pointer">
+                        <div class="flex-shrink-0">
+                            <img class="h-12 w-12 rounded-full" src="https://images.unsplash.com/photo-1517077304055-6e89abbf09b0?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" alt="">
+                        </div>
+                        <div class="ml-3">
+                            <p class="text-white">
+                                <span class="font-bold">Michael Chen</span> started following you
+                            </p>
+                            <p class="text-dark-500 text-sm">45 minutes ago</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages Page -->
+            <div class="page max-w-2xl mx-auto pb-16 md:pb-0" id="messages-page">
+                <div class="sticky top-16 z-30 bg-dark border-b border-dark-200 p-4">
+                    <h2 class="text-xl font-bold">Messages</h2>
+                </div>
+                
+                <div class="p-4">
+                    <div class="flex items-center p-4 hover:bg-dark-100 rounded-lg cursor-pointer">
+                        <div class="flex-shrink-0">
+                            <img class="h-12 w-12 rounded-full" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" alt="">
+                        </div>
+                        <div class="ml-3 flex-1">
+                            <div class="flex justify-between">
+                                <p class="font-bold text-white">Alex Johnson</p>
+                                <p class="text-dark-500 text-sm">2m ago</p>
+                            </div>
+                            <p class="text-dark-500">Hey, how are you doing?</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center p-4 hover:bg-dark-100 rounded-lg cursor-pointer">
+                        <div class="flex-shrink-0">
+                            <img class="h-12 w-12 rounded-full" src="https://images.unsplash.com/photo-1519244703995-f4e0f30006d5?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" alt="">
+                        </div>
+                        <div class="ml-3 flex-1">
+                            <div class="flex justify-between">
+                                <p class="font-bold text-white">Sarah Williams</p>
+                                <p class="text-dark-500 text-sm">15m ago</p>
+                            </div>
+                            <p class="text-dark-500">Check out this amazing sunset!</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center p-4 hover:bg-dark-100 rounded-lg cursor-pointer">
+                        <div class="flex-shrink-0">
+                            <img class="h-12 w-12 rounded-full" src="https://images.unsplash.com/photo-1517077304055-6e89abbf09b0?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" alt="">
+                        </div>
+                        <div class="ml-3 flex-1">
+                            <div class="flex justify-between">
+                                <p class="font-bold text-white">Michael Chen</p>
+                                <p class="text-dark-500 text-sm">45m ago</p>
+                            </div>
+                            <p class="text-dark-500">Thanks for the follow!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bookmarks Page -->
+            <div class="page max-w-2xl mx-auto pb-16 md:pb-0" id="bookmarks-page">
+                <div class="sticky top-16 z-30 bg-dark border-b border-dark-200 p-4">
+                    <h2 class="text-xl font-bold">Bookmarks</h2>
+                </div>
+                
+                <div class="p-4 text-center">
+                    <i class="far fa-bookmark text-5xl text-dark-500 mb-4"></i>
+                    <h3 class="text-xl font-bold text-white mb-2">Save posts for later</h3>
+                    <p class="text-dark-500">Bookmark posts to easily find them again in the future.</p>
+                </div>
+            </div>
+
+            <!-- Profile Page -->
+            <div class="page max-w-2xl mx-auto pb-16 md:pb-0" id="profile-page">
+                <div class="sticky top-16 z-30 bg-dark border-b border-dark-200">
+                    <div class="p-4 flex items-center">
+                        <button class="mr-4" onclick="showPage('home-page')">
+                            <i class="fas fa-arrow-left text-white"></i>
+                        </button>
+                        <div>
+                            <h2 class="text-xl font-bold text-white" id="profile-user-name">John Doe</h2>
+                            <p class="text-dark-500" id="profile-post-count">12 posts</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="relative">
+                    <div class="h-48 bg-red"></div>
+                    <div class="absolute -bottom-16 left-4">
+                        <img class="h-32 w-32 rounded-full border-4 border-dark" id="profile-avatar" src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" alt="">
+                    </div>
+                    <div class="absolute bottom-4 right-4" id="profile-action-button">
+                        <!-- Subscribe or Edit Profile button will be placed here -->
+                    </div>
+                </div>
+                
+                <div class="pt-20 p-4">
+                    <div class="mt-4">
+                        <h2 class="text-xl font-bold" id="profile-display-name">John Doe</h2>
+                        <p class="text-dark-500" id="profile-handle">@johndoe</p>
+                    </div>
+                    <p class="mt-4" id="profile-bio">Software developer, photographer, and coffee enthusiast.</p>
+                    <div class="flex mt-4 text-dark-500">
+                        <div class="flex items-center mr-4">
+                            <i class="fas fa-map-marker-alt mr-1"></i>
+                            <span id="profile-location">New York, NY</span>
+                        </div>
+                        <div class="flex items-center mr-4">
+                            <i class="fas fa-link mr-1"></i>
+                            <a href="#" class="text-red hover:underline" id="profile-website">johndoe.com</a>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="far fa-calendar-alt mr-1"></i>
+                            <span>Joined January 2020</span>
+                        </div>
+                    </div>
+                    <div class="flex mt-4">
+                        <div class="mr-4">
+                            <span class="font-bold">327</span>
+                            <span class="text-dark-500">Following</span>
+                        </div>
+                        <div>
+                            <span class="font-bold" id="profile-subscribers">1.2K</span>
+                            <span class="text-dark-500">Subscribers</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Profile Posts -->
+                <div class="mt-8 border-t border-dark-200">
+                    <div class="flex">
+                        <div class="flex-1 py-4 px-4 text-center font-bold border-b-2 border-red cursor-pointer">
+                            Posts
+                        </div>
+                        <div class="flex-1 py-4 px-4 text-center font-bold text-dark-500 border-b border-dark-200 cursor-pointer hover:text-white">
+                            Replies
+                        </div>
+                        <div class="flex-1 py-4 px-4 text-center font-bold text-dark-500 border-b border-dark-200 cursor-pointer hover:text-white">
+                            Media
+                        </div>
+                        <div class="flex-1 py-4 px-4 text-center font-bold text-dark-500 border-b border-dark-200 cursor-pointer hover:text-white">
+                            Likes
+                        </div>
+                    </div>
+                    
+                    <div class="divide-y divide-dark-200" id="profile-posts">
+                        <!-- Posts will be dynamically inserted here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search Page -->
+            <div class="page max-w-2xl mx-auto pb-16 md:pb-0" id="search-page">
+                <div class="sticky top-16 z-30 bg-dark border-b border-dark-200 p-4">
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fas fa-search text-dark-500"></i>
+                        </div>
+                        <input type="text" class="block w-full pl-10 pr-3 py-2 border border-dark-300 rounded-full bg-dark-100 text-white focus:outline-none focus:ring-2 focus:ring-red focus:border-transparent" placeholder="Search" autofocus>
+                    </div>
+                </div>
+                
+                <div class="p-4">
+                    <h3 class="text-lg font-bold mb-4">Recent searches</h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-2 hover:bg-dark-100 rounded-lg cursor-pointer">
+                            <div class="flex items-center">
+                                <i class="fas fa-search text-dark-500 mr-3"></i>
+                                <span class="text-white">#WebDevelopment</span>
+                            </div>
+                            <button class="text-dark-500 hover:text-white">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between p-2 hover:bg-dark-100 rounded-lg cursor-pointer">
+                            <div class="flex items-center">
+                                <i class="fas fa-search text-dark-500 mr-3"></i>
+                                <span class="text-white">@alexj</span>
+                            </div>
+                            <button class="text-dark-500 hover:text-white">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Sidebar -->
+        <aside class="hidden md:block w-80 bg-dark border-l border-dark-200 fixed right-0 h-screen pt-4 overflow-y-auto">
+            <div class="p-4">
+                <!-- Search -->
+                <div class="relative mb-6">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fas fa-search text-dark-500"></i>
+                    </div>
+                    <input type="text" class="block w-full pl-10 pr-3 py-2 border border-dark-300 rounded-full bg-dark-100 text-white focus:outline-none focus:ring-2 focus:ring-red focus:border-transparent" placeholder="Search" onclick="showPage('search-page')">
+                </div>
+                
+                <!-- Trending -->
+                <div class="bg-dark-100 rounded-2xl mb-6">
+                    <h3 class="text-xl font-bold p-4 border-b border-dark-200">Trending</h3>
+                    <div class="divide-y divide-dark-200">
+                        <div class="p-4 hover:bg-dark-200 cursor-pointer">
+                            <p class="text-xs text-dark-500">Trending in Technology</p>
+                            <p class="font-bold">#WebDevelopment</p>
+                            <p class="text-xs text-dark-500">15.2K posts</p>
+                        </div>
+                        <div class="p-4 hover:bg-dark-200 cursor-pointer">
+                            <p class="text-xs text-dark-500">Trending Worldwide</p>
+                            <p class="font-bold">#StartupLife</p>
+                            <p class="text-xs text-dark-500">52.4K posts</p>
+                        </div>
+                        <div class="p-4 hover:bg-dark-200 cursor-pointer">
+                            <p class="text-xs text-dark-500">Trending in Design</p>
+                            <p class="font-bold">#UXDesign</p>
+                            <p class="text-xs text-dark-500">8.7K posts</p>
+                        </div>
+                        <div class="p-4 hover:bg-dark-200 cursor-pointer">
+                            <p class="text-xs text-dark-500">Trending</p>
+                            <p class="font-bold">#AI</p>
+                            <p class="text-xs text-dark-500">124.8K posts</p>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <a href="#" class="text-red hover:text-red-100">Show more</a>
+                    </div>
+                </div>
+                
+                <!-- Who to follow -->
+                <div class="bg-dark-100 rounded-2xl mb-6">
+                    <h3 class="text-xl font-bold p-4 border-b border-dark-200">Who to follow</h3>
+                    <div class="divide-y divide-dark-200">
+                        <div class="p-4 flex items-center justify-between hover:bg-dark-200 cursor-pointer">
+                            <div class="flex items-center">
+                                <img class="h-12 w-12 rounded-full" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" alt="">
+                                <div class="ml-3">
+                                    <p class="font-bold">David Wilson</p>
+                                    <p class="text-dark-500">@davidw</p>
+                                </div>
+                            </div>
+                            <button class="subscribe-btn" onclick="toggleSubscription(this, 'davidw')">Subscribe</button>
+                        </div>
+                        <div class="p-4 flex items-center justify-between hover:bg-dark-200 cursor-pointer">
+                            <div class="flex items-center">
+                                <img class="h-12 w-12 rounded-full" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" alt="">
+                                <div class="ml-3">
+                                    <p class="font-bold">Sophia Kim</p>
+                                    <p class="text-dark-500">@sophiak</p>
+                                </div>
+                            </div>
+                            <button class="subscribe-btn" onclick="toggleSubscription(this, 'sophiak')">Subscribe</button>
+                        </div>
+                        <div class="p-4 flex items-center justify-between hover:bg-dark-200 cursor-pointer">
+                            <div class="flex items-center">
+                                <img class="h-12 w-12 rounded-full" src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" alt="">
+                                <div class="ml-3">
+                                    <p class="font-bold">Robert Davis</p>
+                                    <p class="text-dark-500">@robertd</p>
+                                </div>
+                            </div>
+                            <button class="subscribe-btn" onclick="toggleSubscription(this, 'robertd')">Subscribe</button>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <a href="#" class="text-red hover:text-red-100">Show more</a>
+                    </div>
+                </div>
+                
+                <!-- Footer links -->
+                <div class="text-dark-500 text-xs">
+                    <div class="flex flex-wrap">
+                        <a href="#" class="mr-2 mb-2 hover:underline">Terms of Service</a>
+                        <a href="#" class="mr-2 mb-2 hover:underline">Privacy Policy</a>
+                        <a href="#" class="mr-2 mb-2 hover:underline">Cookie Policy</a>
+                        <a href="#" class="mr-2 mb-2 hover:underline">Accessibility</a>
+                        <a href="#" class="mr-2 mb-2 hover:underline">Ads info</a>
+                        <a href="#" class="mr-2 mb-2 hover:underline">More</a>
+                    </div>
+                    <p class="mt-2">© 2023 Streek, Inc.</p>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Mobile Tab Bar -->
+    <div class="mobile-tab-bar md:hidden flex justify-around items-center py-2">
+        <a href="#" class="p-3 text-white" onclick="showPage('home-page'); setActiveMobileIcon(this); return false;">
+            <i class="fas fa-home text-xl"></i>
+        </a>
+        <a href="#" class="p-3 text-dark-500" onclick="showPage('search-page'); setActiveMobileIcon(this); return false;">
+            <i class="fas fa-search text-xl"></i>
+        </a>
+        <a href="#" class="p-3 text-dark-500" onclick="showPage('notifications-page'); setActiveMobileIcon(this); return false;">
+            <i class="far fa-bell text-xl"></i>
+        </a>
+        <a href="#" class="p-3 text-dark-500" onclick="showPage('messages-page'); setActiveMobileIcon(this); return false;">
+            <i class="far fa-envelope text-xl"></i>
+        </a>
+    </div>
+
+    <!-- Profile Modal (Hidden by default) -->
+    <div class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" id="profile-modal">
+        <div class="bg-dark-100 rounded-2xl w-full max-w-md overflow-hidden">
+            <div class="relative">
+                <div class="h-32 bg-red"></div>
+                <div class="absolute -bottom-12 left-4">
+                    <img class="h-24 w-24 rounded-full border-4 border-dark-100" src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" alt="">
+                </div>
+                <button class="absolute top-4 right-4 bg-black bg-opacity-50 rounded-full p-2 text-white" onclick="closeModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="pt-14 p-4">
+                <div class="flex justify-end">
+                    <button class="border border-dark-500 text-white font-bold py-2 px-4 rounded-full hover:bg-dark-200">Edit profile</button>
+                </div>
+                <div class="mt-4">
+                    <h2 class="text-xl font-bold">John Doe</h2>
+                    <p class="text-dark-500">@johndoe</p>
+                </div>
+                <p class="mt-4">Software developer, photographer, and coffee enthusiast.</p>
+                <div class="flex mt-4 text-dark-500">
+                    <div class="flex items-center mr-4">
+                        <i class="fas fa-map-marker-alt mr-1"></i>
+                        <span>New York, NY</span>
+                    </div>
+                    <div class="flex items-center mr-4">
+                        <i class="fas fa-link mr-1"></i>
+                        <a href="#" class="text-red hover:underline">johndoe.com</a>
+                    </div>
+                    <div class="flex items-center">
+                        <i class="far fa-calendar-alt mr-1"></i>
+                        <span>Joined January 2020</span>
+                    </div>
+                </div>
+                <div class="flex mt-4">
+                    <div class="mr-4">
+                        <span class="font-bold">327</span>
+                        <span class="text-dark-500">Following</span>
+                    </div>
+                    <div>
+                        <span class="font-bold" id="modal-subscribers">1.2K</span>
+                        <span class="text-dark-500">Subscribers</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Comment Modal (Hidden by default) -->
+    <div class="modal" id="comment-modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold">Reply to post</h2>
+                <button class="text-dark-500 hover:text-white" onclick="closeCommentModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="flex mb-4">
+                <div class="flex-shrink-0 mr-3">
+                    <img class="h-12 w-12 rounded-full" src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" alt="">
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center">
+                        <span class="font-bold text-white">John Doe</span>
+                        <span class="ml-2 text-dark-500">@johndoe</span>
+                    </div>
+                    <textarea placeholder="Write your reply..." class="w-full bg-transparent text-white placeholder-dark-500 text-lg resize-none border-none focus:ring-0 focus:outline-none mt-2" rows="3"></textarea>
+                </div>
+            </div>
+            <div class="flex justify-between items-center">
+                <div class="flex space-x-4 text-red">
+                    <button class="rounded-full hover:bg-dark-200 p-2">
+                        <i class="far fa-image"></i>
+                    </button>
+                    <button class="rounded-full hover:bg-dark-200 p-2">
+                        <i class="far fa-smile"></i>
+                    </button>
+                </div>
+                <button class="bg-red hover:bg-red-100 text-white font-bold py-2 px-4 rounded-full">
+                    Reply
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Full Screen Post Composer (Hidden by default) -->
+    <div class="composer-fullscreen" id="composer-fullscreen">
+        <div class="flex justify-between items-center mb-6">
+            <button class="text-dark-500 hover:text-white" onclick="closeFullScreenComposer()">
+                <i class="fas fa-times"></i>
+            </button>
+            <button class="bg-red hover:bg-red-100 text-white font-bold py-2 px-4 rounded-full" onclick="publishPost()">
+                Post
+            </button>
+        </div>
+        
+        <div class="flex mb-6">
+            <div class="flex-shrink-0 mr-3">
+                <img class="h-12 w-12 rounded-full" src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" alt="">
+            </div>
+            <div class="flex-1">
+                <div class="flex items-center">
+                    <span class="font-bold text-white">John Doe</span>
+                    <span class="ml-2 text-dark-500">@johndoe</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="mb-6">
+            <input type="text" placeholder="Title (optional)" class="w-full bg-transparent text-white placeholder-dark-500 text-2xl font-bold resize-none border-none focus:ring-0 focus:outline-none" id="post-title">
+        </div>
+        
+        <div class="mb-6">
+            <textarea placeholder="What's happening?" class="w-full bg-transparent text-white placeholder-dark-500 text-xl resize-none border-none focus:ring-0 focus:outline-none" rows="5" id="post-content"></textarea>
+        </div>
+        
+        <div class="mb-6">
+            <div class="tag-input">
+                <div class="tag">
+                    #tech <span class="tag-remove" onclick="removeTag(this)">×</span>
+                </div>
+                <div class="tag">
+                    #webdev <span class="tag-remove" onclick="removeTag(this)">×</span>
+                </div>
+                <input type="text" placeholder="Add hashtags..." onkeypress="addTagOnEnter(event)" id="tag-input">
+            </div>
+        </div>
+        
+        <div class="mb-6">
+            <div class="file-upload" onclick="document.getElementById('file-input').click()">
+                <i class="fas fa-cloud-upload-alt text-3xl text-dark-500 mb-2"></i>
+                <p class="text-dark-500">Click to upload images or video</p>
+                <p class="text-xs text-dark-500">PNG, JPG, GIF up to 10MB</p>
+                <input type="file" id="file-input" class="hidden" multiple>
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            <div>
+                <label class="block text-dark-500 mb-2">Add location</label>
+                <div class="flex items-center p-3 border border-dark-300 rounded-lg">
+                    <i class="fas fa-map-marker-alt text-dark-500 mr-2"></i>
+                    <input type="text" placeholder="Where are you?" class="bg-transparent text-white w-full focus:outline-none" id="post-location">
+                </div>
+            </div>
+            <div>
+                <label class="block text-dark-500 mb-2">Add music</label>
+                <div class="flex items-center p-3 border border-dark-300 rounded-lg">
+                    <i class="fas fa-music text-dark-500 mr-2"></i>
+                    <input type="text" placeholder="What are you listening to?" class="bg-transparent text-white w-full focus:outline-none" id="post-music">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Post Options -->
+        <div class="bg-dark-100 rounded-xl p-4 mb-6">
+            <h3 class="font-bold text-white mb-4">Post Options</h3>
+            
+            <div class="post-option">
+                <div>
+                    <p class="font-medium text-white">Visibility</p>
+                    <p class="text-xs text-dark-500">Who can see this post?</p>
+                </div>
+                <select class="bg-dark-200 text-white rounded-lg px-3 py-2" id="post-visibility">
+                    <option value="public">Public</option>
+                    <option value="private">Private</option>
+                    <option value="subscribers">Subscribers Only</option>
+                </select>
+            </div>
+            
+            <div class="post-option">
+                <div>
+                    <p class="font-medium text-white">Schedule Post</p>
+                    <p class="text-xs text-dark-500">Post at a specific time</p>
+                </div>
+                <input type="datetime-local" class="bg-dark-200 text-white rounded-lg px-3 py-2" id="post-schedule">
+            </div>
+            
+            <div class="post-option">
+                <div>
+                    <p class="font-medium text-white">Hide Likes</p>
+                    <p class="text-xs text-dark-500">People won't see how many likes your post has</p>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="hide-likes">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            
+            <div class="post-option">
+                <div>
+                    <p class="font-medium text-white">Allow Comments</p>
+                    <p class="text-xs text-dark-500">People can comment on your post</p>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox" checked id="allow-comments">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+        
+        <div class="flex justify-between items-center">
+            <div class="flex space-x-4 text-red">
+                <button class="rounded-full hover:bg-dark-200 p-2">
+                    <i class="far fa-image"></i>
+                </button>
+                <button class="rounded-full hover:bg-dark-200 p-2">
+                    <i class="fas fa-film"></i>
+                </button>
+                <button class="rounded-full hover:bg-dark-200 p-2">
+                    <i class="fas fa-map-marker-alt"></i>
+                </button>
+                <button class="rounded-full hover:bg-dark-200 p-2">
+                    <i class="fas fa-music"></i>
+                </button>
+                <button class="rounded-full hover:bg-dark-200 p-2">
+                    <i class="far fa-smile"></i>
+                </button>
+            </div>
+            <div class="text-dark-500">
+                <span id="char-count">280</span> characters left
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Current user
+        const currentUser = 'johndoe';
+        
+        // User data with subscriber counts
+        const userData = {
+            'johndoe': { name: 'John Doe', handle: '@johndoe', subscribers: 1200, posts: 12, bio: 'Software developer, photographer, and coffee enthusiast.', location: 'New York, NY', website: 'johndoe.com', avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80' },
+            'alexj': { name: 'Alex Johnson', handle: '@alexj', subscribers: 450, posts: 8, bio: 'Startup founder. Tech enthusiast. Building the future.', location: 'San Francisco, CA', website: 'alexj.com', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80' },
+            'sarahw': { name: 'Sarah Williams', handle: '@sarahw', subscribers: 890, posts: 23, bio: 'Photographer. Traveler. Nature lover.', location: 'Los Angeles, CA', website: 'sarahw.com', avatar: 'https://images.unsplash.com/photo-1519244703995-f4e0f30006d5?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80' },
+            'michaelc': { name: 'Michael Chen', handle: '@michaelc', subscribers: 670, posts: 17, bio: 'Web developer. JavaScript expert. Open source contributor.', location: 'Chicago, IL', website: 'michaelc.dev', avatar: 'https://images.unsplash.com/photo-1517077304055-6e89abbf09b0?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80' },
+            'emmat': { name: 'Emma Thompson', handle: '@emmat', subscribers: 1250, posts: 31, bio: 'Hackathon winner. AI researcher. Tech influencer.', location: 'Boston, MA', website: 'emmat.dev', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80' }
+        };
+
+        // Sample posts data
+        const userPosts = {
+            'alexj': [
+                { content: 'Just launched my new startup! 🚀 So excited to share what we\'ve been building for the past year. #startup #tech', time: '2m', comments: 24, retweets: 18, likes: 126 },
+                { content: 'Our beta testing starts next week. Sign up on our website if you want early access! #tech #beta', time: '1d', comments: 42, retweets: 27, likes: 218 }
+            ],
+            'sarahw': [
+                { content: 'Beautiful sunset at the beach today 🌅 #nature #sunset', time: '15m', comments: 42, retweets: 27, likes: 218, image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=crop&w=600&q=80' },
+                { content: 'Just published my photography portfolio. Check it out! #photography #art', time: '2d', comments: 56, retweets: 34, likes: 312 }
+            ],
+            'michaelc': [
+                { content: 'Just published a new article about the future of web development. Check it out! #webdev #javascript', time: '45m', comments: 18, retweets: 9, likes: 87 },
+                { content: 'Started a new open source project. Contributions are welcome! #opensource #github', time: '3d', comments: 32, retweets: 15, likes: 145 }
+            ],
+            'emmat': [
+                { content: 'Our team just won the hackathon! So proud of everyone\'s hard work and creativity. #hackathon #winning', time: '1h', comments: 56, retweets: 34, likes: 312, images: [
+                    'https://images.unsplash.com/photo-1550745165-9bc0b252726f?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=crop&w=500&q=80',
+                    'https://images.unsplash.com/photo-1547658719-da2b51169166?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=crop&w=500&q=80'
+                ]},
+                { content: 'Giving a talk about AI at the conference next week. Who\'s going? #ai #conference', time: '4d', comments: 78, retweets: 42, likes: 456 }
+            ],
+            'johndoe': [
+                { content: 'Just finished my morning coffee and ready to code! ☕ #developer #coffee', time: '1h', comments: 12, retweets: 5, likes: 45 },
+                { content: 'Working on a new feature for our app. Can\'t wait to share it with everyone! #coding #webdev', time: '3d', comments: 23, retweets: 12, likes: 89 }
+            ]
+        };
+
+        // Initialize the feed with posts
+        function initializeFeed() {
+            const feedContainer = document.getElementById('feed-content');
+            feedContainer.innerHTML = '';
+            
+            // Add posts from all users to the feed
+            for (const userHandle in userPosts) {
+                const user = userData[userHandle];
+                userPosts[userHandle].forEach(post => {
+                    const postElement = createPostElement(user, post);
+                    feedContainer.appendChild(postElement);
+                });
+            }
+        }
+
+        // Show specific page and hide others
+        function showPage(pageId) {
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            // Show the requested page
+            document.getElementById(pageId).classList.add('active');
+            
+            // Scroll to top
+            window.scrollTo(0, 0);
+        }
+        
+        // Show user profile
+        function showUserProfile(userHandle) {
+            const user = userData[userHandle];
+            if (user) {
+                // Update profile page with user data
+                document.getElementById('profile-user-name').textContent = user.name;
+                document.getElementById('profile-display-name').textContent = user.name;
+                document.getElementById('profile-handle').textContent = user.handle;
+                document.getElementById('profile-post-count').textContent = user.posts + ' posts';
+                document.getElementById('profile-bio').textContent = user.bio;
+                document.getElementById('profile-location').textContent = user.location;
+                document.getElementById('profile-website').textContent = user.website;
+                document.getElementById('profile-website').href = 'https://' + user.website;
+                document.getElementById('profile-subscribers').textContent = formatNumber(user.subscribers);
+                document.getElementById('profile-avatar').src = user.avatar;
+                
+                // Set the appropriate action button (Subscribe or Edit Profile)
+                const actionButtonContainer = document.getElementById('profile-action-button');
+                if (userHandle === currentUser) {
+                    actionButtonContainer.innerHTML = '<button class="border border-dark-500 text-white font-bold py-2 px-4 rounded-full hover:bg-dark-200">Edit profile</button>';
+                } else {
+                    const isSubscribed = user.subscribers > 1000; // Simple check for demo
+                    actionButtonContainer.innerHTML = `<button class="subscribe-btn ${isSubscribed ? 'subscribed' : ''}" onclick="toggleSubscription(this, '${userHandle}')">${isSubscribed ? 'Subscribed' : 'Subscribe'}</button>`;
+                }
+                
+                // Clear previous posts
+                const postsContainer = document.getElementById('profile-posts');
+                postsContainer.innerHTML = '';
+                
+                // Add user's posts
+                if (userPosts[userHandle]) {
+                    userPosts[userHandle].forEach(post => {
+                        const postElement = createPostElement(user, post);
+                        postsContainer.appendChild(postElement);
+                    });
+                }
+                
+                // Show profile page
+                showPage('profile-page');
+            }
+        }
+        
+        // Create post element for profile page
+        function createPostElement(user, post) {
+            const postElement = document.createElement('div');
+            postElement.className = 'post-card p-4 cursor-pointer';
+            
+            let mediaHtml = '';
+            if (post.image) {
+                mediaHtml = `<div class="mt-3 rounded-xl overflow-hidden">
+                    <img src="${post.image}" alt="Post image" class="w-full h-64 object-cover">
+                </div>`;
+            } else if (post.images) {
+                mediaHtml = `<div class="mt-3 rounded-xl overflow-hidden grid grid-cols-2 gap-1">
+                    <img src="${post.images[0]}" alt="Post image" class="w-full h-40 object-cover">
+                    <img src="${post.images[1]}" alt="Post image" class="w-full h-40 object-cover">
+                </div>`;
+            }
+            
+            postElement.innerHTML = `
+                <div class="flex">
+                    <div class="flex-shrink-0 mr-3">
+                        <img class="h-12 w-12 rounded-full profile-link" src="${user.avatar}" alt="${user.name}" onclick="showUserProfile('${user.handle.substring(1)}')">
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <span class="font-bold text-white profile-link" onclick="showUserProfile('${user.handle.substring(1)}')">${user.name}</span>
+                                <span class="ml-2 text-dark-500">${user.handle}</span>
+                                <span class="ml-2 text-dark-500">· ${post.time}</span>
+                            </div>
+                            ${user.handle.substring(1) !== currentUser ? `<button class="subscribe-btn" onclick="toggleSubscription(this, '${user.handle.substring(1)}')">Subscribe</button>` : ''}
+                        </div>
+                        <p class="mt-1 text-white">${post.content}</p>
+                        
+                        ${mediaHtml}
+                        
+                        <div class="mt-3 flex justify-between max-w-md">
+                            <button class="text-dark-500 hover:text-red group" onclick="showCommentModal()">
+                                <i class="far fa-comment group-hover:text-red"></i>
+                                <span class="ml-1">${post.comments}</span>
+                            </button>
+                            <button class="text-dark-500 hover:text-green-500 group" onclick="toggleIcon(this)">
+                                <i class="fas fa-retweet group-hover:text-green-500"></i>
+                                <span class="ml-1">${post.retweets}</span>
+                            </button>
+                            <button class="text-dark-500 hover:text-red group" onclick="toggleIcon(this)">
+                                <i class="far fa-heart group-hover:text-red"></i>
+                                <span class="ml-1">${post.likes}</span>
+                            </button>
+                            <button class="text-dark-500 hover:text-red group" onclick="toggleIcon(this)">
+                                <i class="far fa-bookmark group-hover:text-red"></i>
+                            </button>
+                            <button class="text-dark-500 hover:text-red group" onclick="toggleIcon(this)">
+                                <i class="fas fa-share group-hover:text-red"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            return postElement;
+        }
+        
+        // Format large numbers
+        function formatNumber(num) {
+            if (num >= 1000) {
+                return (num / 1000).toFixed(1) + 'K';
+            }
+            return num;
+        }
+        
+        // Toggle profile modal
+        function toggleProfileModal() {
+            document.getElementById('profile-modal').classList.toggle('hidden');
+        }
+        
+        function closeModal() {
+            document.getElementById('profile-modal').classList.add('hidden');
+        }
+        
+        // Show comment modal
+        function showCommentModal() {
+            document.getElementById('comment-modal').style.display = 'block';
+        }
+        
+        function closeCommentModal() {
+            document.getElementById('comment-modal').style.display = 'none';
+        }
+        
+        // Show full screen composer
+        function showFullScreenComposer() {
+            document.getElementById('composer-fullscreen').style.display = 'flex';
+        }
+        
+        function closeFullScreenComposer() {
+            document.getElementById('composer-fullscreen').style.display = 'none';
+        }
+        
+        // Publish a new post
+        function publishPost() {
+            const title = document.getElementById('post-title').value;
+            const content = document.getElementById('post-content').value;
+            const visibility = document.getElementById('post-visibility').value;
+            const hideLikes = document.getElementById('hide-likes').checked;
+            
+            if (content.trim() === '') {
+                alert('Post content cannot be empty!');
+                return;
+            }
+            
+            // Create new post object
+            const newPost = {
+                content: content,
+                time: 'just now',
+                comments: 0,
+                retweets: 0,
+                likes: 0,
+                title: title,
+                visibility: visibility,
+                hideLikes: hideLikes
+            };
+            
+            // Add to user's posts
+            if (!userPosts[currentUser]) {
+                userPosts[currentUser] = [];
+            }
+            userPosts[currentUser].unshift(newPost);
+            
+            // Update user post count
+            userData[currentUser].posts++;
+            
+            // Add to feed
+            const feedContainer = document.getElementById('feed-content');
+            const user = userData[currentUser];
+            const postElement = createPostElement(user, newPost);
+            postElement.classList.add('new-post');
+            feedContainer.insertBefore(postElement, feedContainer.firstChild);
+            
+            // Close composer
+            closeFullScreenComposer();
+            
+            // Clear form
+            document.getElementById('post-title').value = '';
+            document.getElementById('post-content').value = '';
+            document.getElementById('post-visibility').value = 'public';
+            document.getElementById('hide-likes').checked = false;
+            
+            // Show notification
+            alert('Your post has been published!');
+        }
+        
+        // Set active icon in sidebar
+        function setActiveIcon(element) {
+            // Remove active class from all sidebar items
+            document.querySelectorAll('.sidebar-item').forEach(item => {
+                item.classList.remove('text-white');
+                item.classList.add('text-dark-500');
+                
+                const icon = item.querySelector('i');
+                if (icon) {
+                    icon.classList.remove('text-red');
+                }
+            });
+            
+            // Add active class to clicked item
+            element.classList.remove('text-dark-500');
+            element.classList.add('text-white');
+            
+            const icon = element.querySelector('i');
+            if (icon) {
+                icon.classList.add('text-red');
+            }
+        }
+        
+        // Set active icon in mobile tab bar
+        function setActiveMobileIcon(element) {
+            // Remove active class from all mobile tab items
+            document.querySelectorAll('.mobile-tab-bar a').forEach(item => {
+                item.classList.remove('text-white');
+                item.classList.add('text-dark-500');
+            });
+            
+            // Add active class to clicked item
+            element.classList.remove('text-dark-500');
+            element.classList.add('text-white');
+        }
+        
+        // Switch between For You and Following tabs
+        function switchTab(tabId) {
+            const forYouTab = document.querySelector('.flex-1:first-child');
+            const followingTab = document.querySelector('.flex-1:last-child');
+            
+            if (tabId === 'for-you') {
+                forYouTab.classList.add('border-b-2', 'border-red');
+                forYouTab.classList.remove('text-dark-500');
+                followingTab.classList.remove('border-b-2', 'border-red');
+                followingTab.classList.add('text-dark-500');
+            } else {
+                followingTab.classList.add('border-b-2', 'border-red');
+                followingTab.classList.remove('text-dark-500');
+                forYouTab.classList.remove('border-b-2', 'border-red');
+                forYouTab.classList.add('text-dark-500');
+            }
+        }
+        
+        // Toggle icon state (like, retweet, etc.)
+        function toggleIcon(button) {
+            const icon = button.querySelector('i');
+            const countSpan = button.querySelector('span');
+            
+            if (icon.classList.contains('far')) {
+                // Change to solid icon
+                icon.classList.remove('far');
+                icon.classList.add('fas');
+                
+                // Change color to red for like and bookmark, green for retweet
+                if (icon.classList.contains('fa-heart') || icon.classList.contains('fa-bookmark')) {
+                    icon.classList.add('text-red');
+                    button.classList.add('text-red');
+                } else if (icon.classList.contains('fa-retweet')) {
+                    icon.classList.add('text-green-500');
+                    button.classList.add('text-green-500');
+                }
+                
+                // Increment count
+                if (countSpan) {
+                    let count = parseInt(countSpan.textContent);
+                    countSpan.textContent = count + 1;
+                }
+            } else {
+                // Change to regular icon
+                icon.classList.remove('fas');
+                icon.classList.add('far');
+                
+                // Remove color
+                if (icon.classList.contains('fa-heart') || icon.classList.contains('fa-bookmark')) {
+                    icon.classList.remove('text-red');
+                    button.classList.remove('text-red');
+                } else if (icon.classList.contains('fa-retweet')) {
+                    icon.classList.remove('text-green-500');
+                    button.classList.remove('text-green-500');
+                }
+                
+                // Decrement count
+                if (countSpan) {
+                    let count = parseInt(countSpan.textContent);
+                    countSpan.textContent = count - 1;
+                }
+            }
+        }
+        
+        // Toggle subscription
+        function toggleSubscription(button, userHandle) {
+            const user = userData[userHandle];
+            if (user) {
+                if (button.classList.contains('subscribed')) {
+                    button.classList.remove('subscribed');
+                    button.textContent = 'Subscribe';
+                    user.subscribers--;
+                } else {
+                    button.classList.add('subscribed');
+                    button.textContent = 'Subscribed';
+                    user.subscribers++;
+                }
+                
+                // Update subscriber count on profile page if currently viewing this profile
+                if (document.getElementById('profile-page').classList.contains('active') && 
+                    document.getElementById('profile-handle').textContent === user.handle) {
+                    document.getElementById('profile-subscribers').textContent = formatNumber(user.subscribers);
+                }
+                
+                // Update modal subscriber count
+                document.getElementById('modal-subscribers').textContent = formatNumber(userData['johndoe'].subscribers);
+            }
+        }
+        
+        // Add tag on Enter key press
+        function addTagOnEnter(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                const input = event.target;
+                const value = input.value.trim();
+                
+                if (value !== '') {
+                    const tagInput = document.querySelector('.tag-input');
+                    const tag = document.createElement('div');
+                    tag.className = 'tag';
+                    tag.innerHTML = value + ' <span class="tag-remove" onclick="removeTag(this)">×</span>';
+                    tagInput.insertBefore(tag, input);
+                    input.value = '';
+                }
+            }
+        }
+        
+        // Remove tag
+        function removeTag(element) {
+            const tag = element.parentElement;
+            tag.parentElement.removeChild(tag);
+        }
+        
+        // Initialize the application
+        function init() {
+            initializeFeed();
+            showUserProfile('johndoe');
+            showPage('home-page');
+        }
+        
+        // Simulate real-time updates
+        setInterval(function() {
+            const posts = document.querySelectorAll('.post-card');
+            if (posts.length > 0 && document.getElementById('home-page').classList.contains('active')) {
+                const newPost = posts[0].cloneNode(true);
+                newPost.classList.add('new-post');
+                
+                // Update content to make it look like a new post
+                const timeElement = newPost.querySelector('span.text-dark-500:last-child');
+                if (timeElement) {
+                    timeElement.textContent = '· just now';
+                }
+                
+                const postContainer = document.querySelector('.divide-y');
+                postContainer.insertBefore(newPost, postContainer.firstChild);
+                
+                // Show notification dot
+                document.querySelector('.notification-dot').style.display = 'block';
+            }
+        }, 30000); // Add a new post every 30 seconds
+        
+        // Close modals when clicking outside
+        window.onclick = function(event) {
+            const commentModal = document.getElementById('comment-modal');
+            if (event.target == commentModal) {
+                commentModal.style.display = 'none';
+            }
+        }
+        
+        // Initialize the app when the page loads
+        window.onload = init;
+    </script>
+</body>
+</html>
